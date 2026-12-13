@@ -1,0 +1,133 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PE QUEST</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #071b2c;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+
+    h1 {
+      color: #32e0a1;
+      font-size: 32px;
+      margin-bottom: 5px;
+    }
+
+    .subtitle {
+      color: #b9d6e5;
+      margin-bottom: 20px;
+    }
+
+    .camera-box {
+      position: relative;
+      width: 100%;
+      max-width: 500px;
+      margin: auto;
+      background: #102f45;
+      border: 3px solid #32e0a1;
+      border-radius: 16px;
+      overflow: hidden;
+      aspect-ratio: 3 / 4;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    #message {
+      margin: 15px 0;
+      color: #32e0a1;
+      font-weight: bold;
+    }
+
+    button {
+      width: 100%;
+      max-width: 500px;
+      padding: 16px;
+      margin: 8px auto;
+      border: none;
+      border-radius: 12px;
+      background: #32e0a1;
+      color: #071b2c;
+      font-size: 17px;
+      font-weight: bold;
+    }
+
+    .stop {
+      background: #ff6464;
+      color: white;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>🏆 PE QUEST</h1>
+  <p class="subtitle">Move Your Body. Answer the Challenge!</p>
+
+  <div class="camera-box">
+    <video id="camera" autoplay playsinline muted></video>
+  </div>
+
+  <p id="message">Camera not started.</p>
+
+  <button onclick="startCamera()">START CAMERA</button>
+  <button class="stop" onclick="stopCamera()">STOP CAMERA</button>
+
+  <script>
+    let stream = null;
+
+    async function startCamera() {
+      const message = document.getElementById("message");
+      const video = document.getElementById("camera");
+
+      try {
+        message.textContent = "Opening front camera...";
+
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: "user"
+          },
+          audio: false
+        });
+
+        video.srcObject = stream;
+        await video.play();
+
+        message.textContent = "Camera is working! 🎉";
+
+      } catch (error) {
+        message.textContent = "Camera error: " + error.message;
+      }
+    }
+
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+      }
+
+      document.getElementById("camera").srcObject = null;
+      document.getElementById("message").textContent =
+        "Camera stopped.";
+    }
+  </script>
+
+</body>
+</html>
