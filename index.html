@@ -1,63 +1,29 @@
-function checkJump
-const questions = [
-  {
-    question: "What is the ability of the body to perform daily activities without getting tired easily?",
-    left: "PHYSICAL FITNESS",
-    right: "FLEXIBILITY",
-    correct: "left"
-  },
-  {
-    question: "What is the best activity to prepare your body before exercise?",
-    left: "SLEEPING",
-    right: "WARM-UP",
-    correct: "right"
-  },
-  {
-    question: "Which component of fitness measures the ability of muscles to exert force?",
-    left: "SPEED",
-    right: "MUSCULAR STRENGTH",
-    correct: "right"
-  },
-  {
-    question: "What sport uses a shuttlecock?",
-    left: "BADMINTON",
-    right: "BASKETBALL",
-    correct: "left"
-  },
-  {
-    question: "How many players are on the court for one volleyball team?",
-    left: "5 PLAYERS",
-    right: "6 PLAYERS",
-    correct: "right"
-  },
-  {
-    question: "Which activity helps improve cardiovascular endurance?",
-    left: "JOGGING",
-    right: "SITTING",
-    correct: "left"
-  },
-  {
-    question: "What is the ability to move a joint through its full range of motion?",
-    left: "BALANCE",
-    right: "FLEXIBILITY",
-    correct: "right"
-  },
-  {
-    question: "Which activity is an example of locomotor movement?",
-    left: "BENDING",
-    right: "RUNNING",
-    correct: "right"
-  },
-  {
-    question: "What should you do after an intense workout?",
-    left: "COOL DOWN",
-    right: "IMMEDIATELY LIE DOWN",
-    correct: "left"
-  },
-  {
-    question: "Which sport uses a racket and a net?",
-    left: "BOXING",
-    right: "TENNIS",
-    correct: "right"
+
+function checkJump(landmarks) {
+  if (!baseline || locked || !quizStarted) return;
+
+  const leftHip = landmarks[23];
+  const rightHip = landmarks[24];
+
+  if (!leftHip || !rightHip) return;
+
+  const hipX = (leftHip.x + rightHip.x) / 2;
+  const currentX = 1 - hipX;
+
+  const movement = currentX - baseline.x;
+  const now = Date.now();
+
+  if (now - lastJumpTime < 1500) return;
+
+  // Step LEFT
+  if (movement < -0.10) {
+    lastJumpTime = now;
+    checkAnswer("left");
   }
-];
+
+  // Step RIGHT
+  else if (movement > 0.10) {
+    lastJumpTime = now;
+    checkAnswer("right");
+  }
+}
