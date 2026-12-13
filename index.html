@@ -277,6 +277,7 @@ async function initializePose() {
   statusDisplay.textContent = "Body tracking ready!";
 }
 
+
 function drawPose(landmarks) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -285,7 +286,9 @@ function drawPose(landmarks) {
   ctx.fillStyle = "#39e879";
 
   for (const point of landmarks) {
-    const x = (1 - point.x) * canvas.width;
+    // Do not reverse X here because the canvas
+    // is already mirrored using CSS.
+    const x = point.x * canvas.width;
     const y = point.y * canvas.height;
 
     ctx.beginPath();
