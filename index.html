@@ -1,6 +1,229 @@
 
-function checkJump(landmarks) {
-  if (!baseline || locked || !quizStarted) return;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PE QUEST - Step Mode</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 16px;
+  background: #071426;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+
+h1 { color: #39e879; }
+
+.panel {
+  background: #10243b;
+  border-radius: 15px;
+  padding: 15px;
+  margin: 12px auto;
+  max-width: 650px;
+}
+
+video, canvas {
+  width: 100%;
+  max-width: 480px;
+  border-radius: 12px;
+  transform: scaleX(-1);
+}
+
+.camera {
+  position: relative;
+  max-width: 480px;
+  margin: auto;
+}
+
+canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+button {
+  background: #20d875;
+  color: #062017;
+  border: 0;
+  padding: 13px 17px;
+  margin: 5px;
+  border-radius: 9px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.answer {
+  background: #173c59;
+  color: white;
+  width: 45%;
+  min-height: 65px;
+  font-size: 16px;
+}
+
+#feedback { color: #39e879; font-weight: bold; }
+#question { font-size: 19px; line-height: 1.4; }
+.small { color: #b8c8d8; font-size: 13px; }
+</style>
+</head>
+
+<body>
+
+<h1>🏆 PE QUEST</h1>
+<p>STEP MODE: Move LEFT or RIGHT to answer!</p>
+
+<div class="panel">
+  <h2>Score: <span id="score">0</span> / 100</h2>
+  <p id="progress">Question 0 of 10</p>
+  <p id="status">Camera not started</p>
+</div>
+
+<div class="panel">
+  <div class="camera">
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="canvas"></canvas>
+  </div>
+  <p class="small">Stand where your whole upper body can be seen.</p>
+  <button id="cameraBtn">START CAMERA</button>
+  <button id="calibrateBtn">CALIBRATE CENTER</button>
+</div>
+
+<div class="panel">
+  <h2 id="question">Ready for the PE Challenge?</h2>
+
+  <button class="answer" id="leftAnswer">LEFT</button>
+  <button class="answer" id="rightAnswer">RIGHT</button>
+
+  <p id="feedback">Start the camera, calibrate, then begin!</p>
+  <button id="startBtn">START PE QUIZ</button>
+  <button id="restartBtn">RESTART QUIZ</button>
+</div>
+
+<p class="small">
+  Safety reminder: Keep enough space around you. Step gently and avoid slippery floors.
+</p>
+
+<script type="module">
+import {
+  PoseLandmarker,
+  FilesetResolver
+} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const scoreDisplay = document.getElementById("score");
+const progressDisplay = document.getElementById("progress");
+const questionDisplay = document.getElementById("question");
+const feedbackDisplay = document.getElementById("feedback");
+const statusDisplay = document.getElementById("status");
+
+const questions = [
+{
+ question:"What is the ability of the body to perform daily activities without getting tired easily?",
+ left:"PHYSICAL FITNESS", right:"FLEXIBILITY", correct:"left"
+},
+{
+ question:"What activity prepares your body before exercise?",
+ left:"SLEEPING", right:"WARM-UP", correct:"right"
+},
+{
+ question:"Which fitness component measures the ability of muscles to exert force?",
+ left:"SPEED", right:"MUSCULAR STRENGTH", correct:"right"
+},
+{
+ question:"What sport uses a shuttlecock?",
+ left:"BADMINTON", right:"BASKETBALL", correct:"left"
+},
+{
+ question:"How many players are on the court for one volleyball team?",
+ left:"5 PLAYERS", right:"6 PLAYERS", correct:"right"
+},
+{
+ question:"Which activity helps improve cardiovascular endurance?",
+ left:"JOGGING", right:"SITTING", correct:"left"
+},
+{
+ question:"What is the ability to move a joint through its full range of motion?",
+ left:"BALANCE", right:"FLEXIBILITY", correct:"right"
+},
+{
+ question:"Which activity is an example of locomotor movement?",
+ left:"BENDING", right:"RUNNING", correct:"right"
+},
+{
+ question:"What should you do after an intense workout?",
+ left:"COOL DOWN", right:"IMMEDIATELY LIE DOWN", correct:"left"
+},
+{
+ question:"Which sport uses a racket and a net?",
+ left:"BOXING", right:"TENNIS", correct:"right"
+}
+];
+
+let poseLandmarker = null;
+let cameraStream = null;
+let animationId = null;
+let baselineX = null;
+let score = 0;
+let currentQuestion = 0;
+let quizStarted = false;
+let locked = false;
+let lastMoveTime = 0;
+let waitingForCenter = false;
+
+function showQuestion() {
+  if (currentQuestion >= questions.length) {
+    questionDisplay.textContent = "🏆 QUIZ COMPLETED!";
+    feedbackDisplay.textContent =
+      "Your final score is " + score + " out of 100!";
+    progressDisplay.textContent = "10 of 10 questions completed";
+    document.getElementById("leftAnswer").style.display = "none";
+    document.getElementById("rightAnswer").style.display = "none";
+    quizStarted = false;
+    return;
+  }
+
+  const q = questions[currentQuestion];
+  questionDisplay.textContent = q.question;
+  document.getElementById("leftAnswer").textContent = "⬅ " + q.left;
+  document.getElementById("rightAnswer").textContent = q.right + " ➡";
+  progressDisplay.textContent =
+    "Question " + (currentQuestion + 1) + " of 10";
+  feedbackDisplay.textContent = "Step toward your answer!";
+}
+
+function checkAnswer(direction) {
+  if (!quizStarted || locked) return;
+
+  locked = true;
+  const q = questions[currentQuestion];
+
+  if (direction === q.correct) {
+    score += 10;
+    feedbackDisplay.textContent = "✅ CORRECT! +10 POINTS";
+  } else {
+    feedbackDisplay.textContent = "❌ INCORRECT! Try the next question.";
+  }
+
+  scoreDisplay.textContent = score;
+
+  setTimeout(() => {
+    currentQuestion++;
+    locked = false;
+    waitingForCenter = true;
+    showQuestion();
+  }, 1300);
+}
+
+function detectStep(landmarks) {
+  if (baselineX === null || !quizStarted || locked) return;
 
   const leftHip = landmarks[23];
   const rightHip = landmarks[24];
@@ -9,21 +232,168 @@ function checkJump(landmarks) {
 
   const hipX = (leftHip.x + rightHip.x) / 2;
   const currentX = 1 - hipX;
-
-  const movement = currentX - baseline.x;
+  const movement = currentX - baselineX;
   const now = Date.now();
 
-  if (now - lastJumpTime < 1500) return;
+  if (now - lastMoveTime < 500) return;
 
-  // Step LEFT
-  if (movement < -0.10) {
-    lastJumpTime = now;
-    checkAnswer("left");
+  // Wait until the player returns near the center
+  // before allowing another step.
+  if (waitingForCenter) {
+    if (Math.abs(movement) < 0.045) {
+      waitingForCenter = false;
+      feedbackDisplay.textContent = "Ready! Step toward your answer.";
+    }
+    return;
   }
 
-  // Step RIGHT
-  else if (movement > 0.10) {
-    lastJumpTime = now;
+  if (movement < -0.10) {
+    lastMoveTime = now;
+    waitingForCenter = true;
+    checkAnswer("left");
+  } else if (movement > 0.10) {
+    lastMoveTime = now;
+    waitingForCenter = true;
     checkAnswer("right");
   }
 }
+
+async function initializePose() {
+  statusDisplay.textContent = "Loading body tracking...";
+
+  const vision = await FilesetResolver.forVisionTasks(
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+  );
+
+  poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+    baseOptions: {
+      modelAssetPath:
+        "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+      delegate: "GPU"
+    },
+    runningMode: "VIDEO"
+  });
+
+  statusDisplay.textContent = "Body tracking ready!";
+}
+
+function drawPose(landmarks) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (!landmarks) return;
+
+  ctx.fillStyle = "#39e879";
+
+  for (const point of landmarks) {
+    const x = (1 - point.x) * canvas.width;
+    const y = point.y * canvas.height;
+
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+}
+
+function detectLoop() {
+  if (!poseLandmarker || !video.videoWidth) {
+    animationId = requestAnimationFrame(detectLoop);
+    return;
+  }
+
+  if (canvas.width !== video.videoWidth ||
+      canvas.height !== video.videoHeight) {
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+  }
+
+  const result = poseLandmarker.detectForVideo(video, performance.now());
+
+  if (result.landmarks && result.landmarks.length > 0) {
+    const landmarks = result.landmarks[0];
+    drawPose(landmarks);
+    detectStep(landmarks);
+  } else {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  animationId = requestAnimationFrame(detectLoop);
+}
+
+document.getElementById("cameraBtn").onclick = async () => {
+  try {
+    if (!poseLandmarker) await initializePose();
+
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user" },
+      audio: false
+    });
+
+    video.srcObject = cameraStream;
+    await video.play();
+
+    statusDisplay.textContent = "Camera running! Stand in the center.";
+
+    if (!animationId) detectLoop();
+
+  } catch (error) {
+    statusDisplay.textContent = "Camera error: " + error.message;
+  }
+};
+
+document.getElementById("calibrateBtn").onclick = () => {
+  if (!poseLandmarker || !video.videoWidth) {
+    feedbackDisplay.textContent = "Start the camera first!";
+    return;
+  }
+
+  const result = poseLandmarker.detectForVideo(video, performance.now());
+
+  if (result.landmarks && result.landmarks.length > 0) {
+    const landmarks = result.landmarks[0];
+    baselineX = 1 - ((landmarks[23].x + landmarks[24].x) / 2);
+    waitingForCenter = false;
+    feedbackDisplay.textContent = "Center calibrated! Great!";
+    statusDisplay.textContent = "Center position saved.";
+  } else {
+    feedbackDisplay.textContent = "Make sure your hips are visible.";
+  }
+};
+
+document.getElementById("startBtn").onclick = () => {
+  if (baselineX === null) {
+    feedbackDisplay.textContent = "Start camera and calibrate first!";
+    return;
+  }
+
+  if (currentQuestion >= questions.length) {
+    feedbackDisplay.textContent = "Tap RESTART QUIZ to play again.";
+    return;
+  }
+
+  quizStarted = true;
+  locked = false;
+  waitingForCenter = false;
+  showQuestion();
+};
+
+document.getElementById("restartBtn").onclick = () => {
+  score = 0;
+  currentQuestion = 0;
+  quizStarted = false;
+  locked = false;
+  waitingForCenter = false;
+  scoreDisplay.textContent = "0";
+  document.getElementById("leftAnswer").style.display = "inline-block";
+  document.getElementById("rightAnswer").style.display = "inline-block";
+  showQuestion();
+  feedbackDisplay.textContent = "Calibrate and start the quiz!";
+};
+
+document.getElementById("leftAnswer").onclick = () => checkAnswer("left");
+document.getElementById("rightAnswer").onclick = () => checkAnswer("right");
+
+showQuestion();
+</script>
+
+</body>
+</html>
