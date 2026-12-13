@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>JUMPE</title>
+<title>PE QUEST</title>
 
 <style>
 * {
@@ -13,66 +13,62 @@
 
 body {
   margin: 0;
-  padding: 12px;
-  background: #071426;
-  color: white;
+  padding: 15px;
   font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
   text-align: center;
 }
 
 h1 {
-  color: #39e879;
-  margin: 8px;
+  color: #45ef78;
+  margin: 5px 0 15px;
 }
 
 .panel {
-  background: #10243b;
+  background: #1e293b;
+  padding: 15px;
   border-radius: 15px;
-  padding: 14px;
-  margin: 12px auto;
-  max-width: 650px;
+  margin-bottom: 15px;
 }
 
 #question {
   font-size: 20px;
-  line-height: 1.4;
+  font-weight: bold;
+  min-height: 65px;
+}
+
+.answers {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
 }
 
 .answer {
-  background: #173c59;
-  color: white;
-  width: 46%;
-  min-height: 65px;
-  padding: 10px 5px;
-  margin: 5px 1%;
-  border: 2px solid #39e879;
+  flex: 1;
+  padding: 15px 5px;
   border-radius: 10px;
-  font-size: 15px;
+  background: #334155;
   font-weight: bold;
+  min-height: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-button {
-  background: #20d875;
-  color: #062017;
-  border: none;
-  padding: 12px 16px;
-  margin: 5px;
-  border-radius: 9px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.camera {
+#cameraBox {
   position: relative;
   width: 100%;
-  max-width: 480px;
+  max-width: 500px;
   margin: auto;
+  overflow: hidden;
+  border-radius: 15px;
+  background: black;
 }
 
-video {
-  width: 100%;
+video, canvas {
   display: block;
-  border-radius: 12px;
+  width: 100%;
   transform: scaleX(-1);
 }
 
@@ -80,584 +76,423 @@ canvas {
   position: absolute;
   top: 0;
   left: 0;
-  width: 100%;
-  height: 100%;
-  transform: scaleX(-1);
-  pointer-events: none;
 }
 
-#feedback {
-  color: #39e879;
+button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 10px;
+  font-size: 16px;
   font-weight: bold;
-  min-height: 22px;
+  color: white;
+  background: #16a34a;
+}
+
+#restartButton {
+  background: #475569;
+}
+
+#status {
+  color: #a7f3d0;
+  font-size: 14px;
+  margin-top: 10px;
 }
 
 #score {
-  color: #39e879;
-  font-size: 30px;
+  font-size: 28px;
+  font-weight: bold;
+  color: #45ef78;
 }
 
-.small {
-  color: #b8c8d8;
-  font-size: 13px;
-}
-
-@media (max-width: 400px) {
-  #question {
-    font-size: 17px;
-  }
-
-  .answer {
-    font-size: 13px;
-  }
+#questionNumber {
+  color: #cbd5e1;
 }
 </style>
 </head>
 
 <body>
 
-<h1>🏆 PE QUEST</h1>
-<p>STEP MODE: Move LEFT or RIGHT to answer!</p>
+<h1>🏃 PE QUEST</h1>
 
-<!-- QUESTIONS AT THE TOP -->
+<!-- QUESTIONS AND ANSWERS -->
 <div class="panel">
-  <p id="progress">Question 0 of 10</p>
+  <div id="questionNumber">Question 1 of 10</div>
+  <div id="question">Press START PE QUIZ to begin!</div>
 
-  <h2 id="question">Ready for the PE Challenge?</h2>
+  <div class="answers">
+    <div class="answer" id="leftAnswer">LEFT ANSWER</div>
+    <div class="answer" id="rightAnswer">RIGHT ANSWER</div>
+  </div>
 
-  <button class="answer" id="leftAnswer">⬅ LEFT</button>
-  <button class="answer" id="rightAnswer">RIGHT ➡</button>
-
-  <p id="feedback">Start your camera and calibrate first!</p>
-
-  <button id="startBtn">START PE QUIZ</button>
-  <button id="restartBtn">RESTART QUIZ</button>
+  <p id="feedback">Step left or right to choose your answer!</p>
 </div>
 
-<!-- CAMERA IN THE MIDDLE -->
+<!-- CAMERA -->
 <div class="panel">
-  <h2>📷 BODY TRACKING</h2>
+  <h3>📷 BODY TRACKING CAMERA</h3>
 
-  <div class="camera">
+  <div id="cameraBox">
     <video id="video" autoplay playsinline muted></video>
     <canvas id="canvas"></canvas>
   </div>
 
-  <p class="small">Stand in front of your camera.</p>
-
-  <button id="cameraBtn">START CAMERA</button>
-  <button id="calibrateBtn">CALIBRATE CENTER</button>
-
-  <p id="status">Camera not started</p>
+  <div id="status">Camera not started yet.</div>
+  <button onclick="startCamera()">START CAMERA</button>
 </div>
 
-<!-- SCOREBOARD AT THE BOTTOM -->
+<!-- QUIZ BUTTONS: NOW BELOW THE CAMERA -->
 <div class="panel">
-  <h2>🏆 YOUR SCORE</h2>
-
-  <div id="score">0 / 100</div>
-
-  <p id="bottomProgress">Question 0 of 10</p>
-  <p class="small">Earn 10 points for every correct answer!</p>
+  <h3>🎮 GAME CONTROLS</h3>
+  <button onclick="startQuiz()">START PE QUIZ</button>
+  <button id="restartButton" onclick="restartQuiz()">RESTART QUIZ</button>
 </div>
 
-<p class="small">
-  PE QUEST | Physical Education Learning Game
-</p>
+<!-- SCOREBOARD -->
+<div class="panel">
+  <h3>🏆 SCOREBOARD</h3>
+  <div id="score">0 / 100</div>
+  <p id="result">Your score will appear here.</p>
+</div>
 
 <script type="module">
-
 import {
-  PoseLandmarker,
   FilesetResolver,
-  DrawingUtils
+  PoseLandmarker
 } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 
 const video = document.getElementById("video");
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 
-const scoreDisplay = document.getElementById("score");
-const progressDisplay = document.getElementById("progress");
-const bottomProgress = document.getElementById("bottomProgress");
-const questionDisplay = document.getElementById("question");
-const feedbackDisplay = document.getElementById("feedback");
-const statusDisplay = document.getElementById("status");
+const questionEl = document.getElementById("question");
+const leftEl = document.getElementById("leftAnswer");
+const rightEl = document.getElementById("rightAnswer");
+const feedbackEl = document.getElementById("feedback");
+const statusEl = document.getElementById("status");
+const scoreEl = document.getElementById("score");
+const questionNumberEl = document.getElementById("questionNumber");
+const resultEl = document.getElementById("result");
+
+let poseLandmarker;
+let cameraStarted = false;
+let quizStarted = false;
+let score = 0;
+let questionIndex = 0;
+let lastVideoTime = -1;
+
+let centerPosition = null;
+let waitingForCenter = true;
+let answered = false;
+let movementCooldown = false;
 
 const questions = [
-{
- question: "What is the ability of the body to perform daily activities without getting tired easily?",
- left: "PHYSICAL FITNESS",
- right: "FLEXIBILITY",
- correct: "left"
-},
-{
- question: "What activity prepares your body before exercise?",
- left: "SLEEPING",
- right: "WARM-UP",
- correct: "right"
-},
-{
- question: "Which fitness component measures the ability of muscles to exert force?",
- left: "SPEED",
- right: "MUSCULAR STRENGTH",
- correct: "right"
-},
-{
- question: "What sport uses a shuttlecock?",
- left: "BADMINTON",
- right: "BASKETBALL",
- correct: "left"
-},
-{
- question: "How many players are on the court for one volleyball team?",
- left: "5 PLAYERS",
- right: "6 PLAYERS",
- correct: "right"
-},
-{
- question: "Which activity helps improve cardiovascular endurance?",
- left: "JOGGING",
- right: "SITTING",
- correct: "left"
-},
-{
- question: "What is the ability to move a joint through its full range of motion?",
- left: "BALANCE",
- right: "FLEXIBILITY",
- correct: "right"
-},
-{
- question: "Which activity is an example of locomotor movement?",
- left: "BENDING",
- right: "RUNNING",
- correct: "right"
-},
-{
- question: "What should you do after an intense workout?",
- left: "COOL DOWN",
- right: "IMMEDIATELY LIE DOWN",
- correct: "left"
-},
-{
- question: "Which sport uses a racket and a net?",
- left: "BOXING",
- right: "TENNIS",
- correct: "right"
-}
+  {
+    question: "What is the ability of the body to perform daily activities without getting tired easily?",
+    left: "PHYSICAL FITNESS",
+    right: "SLEEPING",
+    correct: "left"
+  },
+  {
+    question: "What activity prepares the body before exercise?",
+    left: "COOL DOWN",
+    right: "WARM-UP",
+    correct: "right"
+  },
+  {
+    question: "Which component measures the muscles' ability to exert force?",
+    left: "FLEXIBILITY",
+    right: "MUSCULAR STRENGTH",
+    correct: "right"
+  },
+  {
+    question: "Which sport uses a shuttlecock?",
+    left: "BADMINTON",
+    right: "BASKETBALL",
+    correct: "left"
+  },
+  {
+    question: "How many players from one team are on the volleyball court?",
+    left: "5 PLAYERS",
+    right: "6 PLAYERS",
+    correct: "right"
+  },
+  {
+    question: "Which activity helps improve cardiovascular endurance?",
+    left: "JOGGING",
+    right: "SITTING",
+    correct: "left"
+  },
+  {
+    question: "Which component is the ability of joints to move through a full range of motion?",
+    left: "SPEED",
+    right: "FLEXIBILITY",
+    correct: "right"
+  },
+  {
+    question: "Which is an example of a locomotor movement?",
+    left: "STANDING",
+    right: "RUNNING",
+    correct: "right"
+  },
+  {
+    question: "What should you do after an intense workout?",
+    left: "COOL DOWN",
+    right: "STOP SUDDENLY",
+    correct: "left"
+  },
+  {
+    question: "Which sport uses a racket and a net?",
+    left: "FOOTBALL",
+    right: "TENNIS",
+    correct: "right"
+  }
 ];
 
-let poseLandmarker = null;
-let cameraStream = null;
-let animationId = null;
+async function loadPoseModel() {
+  statusEl.textContent = "Loading body tracking model...";
 
-let baselineX = null;
-let score = 0;
-let currentQuestion = 0;
+  const vision = await FilesetResolver.forVisionTasks(
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+  );
 
-let quizStarted = false;
-let locked = false;
-let waitingForCenter = false;
-let lastMoveTime = 0;
+  poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+    baseOptions: {
+      modelAssetPath:
+        "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+      delegate: "GPU"
+    },
+    runningMode: "VIDEO",
+    numPoses: 1
+  });
 
-function updateProgress() {
-  const text = "Question " +
-    Math.min(currentQuestion + 1, 10) + " of 10";
-
-  progressDisplay.textContent = text;
-  bottomProgress.textContent = text;
+  statusEl.textContent = "Body tracking model ready!";
 }
 
-function showQuestion() {
-
-  if (currentQuestion >= questions.length) {
-
-    questionDisplay.textContent = "🏆 QUIZ COMPLETED!";
-
-    feedbackDisplay.textContent =
-      "Your final score is " + score + " out of 100!";
-
-    progressDisplay.textContent = "10 of 10 completed";
-    bottomProgress.textContent = "10 of 10 completed";
-
-    document.getElementById("leftAnswer").style.display = "none";
-    document.getElementById("rightAnswer").style.display = "none";
-
-    quizStarted = false;
-    return;
-  }
-
-  const q = questions[currentQuestion];
-
-  questionDisplay.textContent = q.question;
-
-  document.getElementById("leftAnswer").textContent =
-    "⬅ " + q.left;
-
-  document.getElementById("rightAnswer").textContent =
-    q.right + " ➡";
-
-  updateProgress();
-
-  feedbackDisplay.textContent = "Step toward your answer!";
-}
-
-function checkAnswer(direction) {
-
-  if (!quizStarted || locked) return;
-
-  locked = true;
-
-  const q = questions[currentQuestion];
-
-  if (direction === q.correct) {
-
-    score += 10;
-
-    feedbackDisplay.textContent =
-      "✅ CORRECT! +10 POINTS";
-
-  } else {
-
-    feedbackDisplay.textContent =
-      "❌ INCORRECT!";
-
-  }
-
-  scoreDisplay.textContent = score + " / 100";
-
-  setTimeout(() => {
-
-    currentQuestion++;
-
-    locked = false;
-
-    if (currentQuestion < questions.length) {
-      waitingForCenter = true;
+window.startCamera = async function() {
+  try {
+    if (!poseLandmarker) {
+      await loadPoseModel();
     }
 
-    showQuestion();
+    if (!cameraStarted) {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: "user",
+          width: { ideal: 640 },
+          height: { ideal: 480 }
+        },
+        audio: false
+      });
 
-  }, 1300);
+      video.srcObject = stream;
+      await video.play();
+
+      cameraStarted = true;
+
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+
+      statusEl.textContent = "Camera started! Stand where your full body is visible.";
+      detectPose();
+    }
+  } catch (error) {
+    statusEl.textContent = "Camera error: " + error.message;
+  }
+};
+
+function drawPose(landmarks) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const connections = PoseLandmarker.POSE_CONNECTIONS;
+
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#00ff55";
+  ctx.fillStyle = "#00ff55";
+
+  for (const connection of connections) {
+    const start = connection.start ?? connection[0];
+    const end = connection.end ?? connection[1];
+
+    const a = landmarks[start];
+    const b = landmarks[end];
+
+    if (!a || !b || a.visibility < 0.4 || b.visibility < 0.4) {
+      continue;
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(a.x * canvas.width, a.y * canvas.height);
+    ctx.lineTo(b.x * canvas.width, b.y * canvas.height);
+    ctx.stroke();
+  }
+
+  for (const point of landmarks) {
+    if (point.visibility < 0.4) continue;
+
+    ctx.beginPath();
+    ctx.arc(
+      point.x * canvas.width,
+      point.y * canvas.height,
+      5,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+  }
 }
 
-// LEFT AND RIGHT STEP DETECTION
-function detectStep(landmarks) {
+function detectPose() {
+  if (!cameraStarted) return;
 
-  if (baselineX === null || !quizStarted || locked) return;
+  if (video.currentTime !== lastVideoTime) {
+    lastVideoTime = video.currentTime;
+
+    const results = poseLandmarker.detectForVideo(
+      video,
+      performance.now()
+    );
+
+    if (results.landmarks && results.landmarks.length > 0) {
+      const landmarks = results.landmarks[0];
+
+      drawPose(landmarks);
+      detectSideStep(landmarks);
+    } else {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+
+  requestAnimationFrame(detectPose);
+}
+
+function detectSideStep(landmarks) {
+  if (!quizStarted || answered || movementCooldown) return;
 
   const leftHip = landmarks[23];
   const rightHip = landmarks[24];
 
   if (!leftHip || !rightHip) return;
 
-  const hipX = (leftHip.x + rightHip.x) / 2;
-
-  const currentX = 1 - hipX;
-
-  const movement = currentX - baselineX;
-
-  const now = Date.now();
-
-  if (now - lastMoveTime < 500) return;
-
-  // Wait for the player to return to the center
-  if (waitingForCenter) {
-
-    if (Math.abs(movement) < 0.045) {
-
-      waitingForCenter = false;
-
-      feedbackDisplay.textContent =
-        "Ready! Step toward your answer.";
-
-    }
-
-    return;
-  }
-
-  if (movement < -0.10) {
-
-    lastMoveTime = now;
-    waitingForCenter = true;
-
-    checkAnswer("left");
-
-  } else if (movement > 0.10) {
-
-    lastMoveTime = now;
-    waitingForCenter = true;
-
-    checkAnswer("right");
-
-  }
-}
-
-// LOAD BODY TRACKING
-async function initializePose() {
-
-  statusDisplay.textContent =
-    "Loading body tracking...";
-
-  const vision = await FilesetResolver.forVisionTasks(
-    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
-  );
-
-  poseLandmarker =
-    await PoseLandmarker.createFromOptions(vision, {
-
-      baseOptions: {
-        modelAssetPath:
-          "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task"
-      },
-
-      runningMode: "VIDEO"
-    });
-
-  statusDisplay.textContent =
-    "Body tracking ready!";
-}
-
-// DRAW GREEN BODY SKELETON
-function drawPose(landmarks) {
-
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  if (!landmarks) return;
-
-  const connections = PoseLandmarker.POSE_CONNECTIONS;
-
-  ctx.strokeStyle = "#39e879";
-  ctx.lineWidth = 4;
-
-  for (const connection of connections) {
-
-    const start = landmarks[connection.start];
-    const end = landmarks[connection.end];
-
-    if (!start || !end) continue;
-
-    ctx.beginPath();
-
-    ctx.moveTo(
-      start.x * canvas.width,
-      start.y * canvas.height
-    );
-
-    ctx.lineTo(
-      end.x * canvas.width,
-      end.y * canvas.height
-    );
-
-    ctx.stroke();
-  }
-
-  ctx.fillStyle = "#39e879";
-
-  for (const point of landmarks) {
-
-    ctx.beginPath();
-
-    ctx.arc(
-      point.x * canvas.width,
-      point.y * canvas.height,
-      5,
-      0,
-      2 * Math.PI
-    );
-
-    ctx.fill();
-  }
-}
-
-// CAMERA DETECTION LOOP
-function detectLoop() {
-
-  if (!poseLandmarker || !video.videoWidth) {
-
-    animationId = requestAnimationFrame(detectLoop);
-    return;
-
-  }
-
   if (
-    canvas.width !== video.videoWidth ||
-    canvas.height !== video.videoHeight
-  ) {
+    leftHip.visibility < 0.5 ||
+    rightHip.visibility < 0.5
+  ) return;
 
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+  // Mirrored screen position of the middle of the hips
+  const hipPosition = 1 - ((leftHip.x + rightHip.x) / 2);
 
+  if (centerPosition === null) {
+    centerPosition = hipPosition;
+    return;
   }
 
-  const result = poseLandmarker.detectForVideo(
-    video,
-    performance.now()
-  );
+  const movement = hipPosition - centerPosition;
 
-  if (result.landmarks && result.landmarks.length > 0) {
-
-    const landmarks = result.landmarks[0];
-
-    drawPose(landmarks);
-
-    detectStep(landmarks);
-
-  } else {
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
+  if (waitingForCenter) {
+    if (Math.abs(movement) < 0.045) {
+      waitingForCenter = false;
+      statusEl.textContent = "Ready! Step left or right to answer.";
+    }
+    return;
   }
 
-  animationId = requestAnimationFrame(detectLoop);
+  if (movement < -0.12) {
+    chooseAnswer("left");
+  } else if (movement > 0.12) {
+    chooseAnswer("right");
+  }
 }
 
-// START CAMERA
-document.getElementById("cameraBtn").onclick =
-async () => {
-
-  try {
-
-    if (!poseLandmarker) {
-      await initializePose();
-    }
-
-    cameraStream =
-      await navigator.mediaDevices.getUserMedia({
-
-        video: {
-          facingMode: "user"
-        },
-
-        audio: false
-
-      });
-
-    video.srcObject = cameraStream;
-
-    await video.play();
-
-    statusDisplay.textContent =
-      "Camera running! Stand in the center.";
-
-    if (!animationId) {
-      detectLoop();
-    }
-
-  } catch (error) {
-
-    statusDisplay.textContent =
-      "Camera error: " + error.message;
-
-  }
-
-};
-
-// CALIBRATE CENTER
-document.getElementById("calibrateBtn").onclick =
-() => {
-
-  if (!poseLandmarker || !video.videoWidth) {
-
-    feedbackDisplay.textContent =
-      "Start the camera first!";
-
+function showQuestion() {
+  if (questionIndex >= questions.length) {
+    finishQuiz();
     return;
-
   }
 
-  const result = poseLandmarker.detectForVideo(
-    video,
-    performance.now()
-  );
+  const q = questions[questionIndex];
 
-  if (result.landmarks && result.landmarks.length > 0) {
+  questionNumberEl.textContent =
+    `Question ${questionIndex + 1} of ${questions.length}`;
 
-    const landmarks = result.landmarks[0];
+  questionEl.textContent = q.question;
+  leftEl.textContent = "⬅ " + q.left;
+  rightEl.textContent = q.right;
 
-    baselineX = 1 -
-      ((landmarks[23].x + landmarks[24].x) / 2);
+  feedbackEl.textContent = "Step left or right to choose!";
+  answered = false;
+  waitingForCenter = true;
+  centerPosition = null;
+}
 
-    waitingForCenter = false;
+function chooseAnswer(direction) {
+  if (!quizStarted || answered) return;
 
-    feedbackDisplay.textContent =
-      "Center calibrated! Great!";
+  answered = true;
+  movementCooldown = true;
 
-    statusDisplay.textContent =
-      "Center position saved.";
+  const q = questions[questionIndex];
 
+  if (direction === q.correct) {
+    score += 10;
+    feedbackEl.textContent = "✅ CORRECT! +10 POINTS";
   } else {
-
-    feedbackDisplay.textContent =
-      "Make sure your hips are visible.";
-
+    feedbackEl.textContent = "❌ INCORRECT! Try the next question.";
   }
 
-};
+  scoreEl.textContent = score + " / 100";
 
-// START QUIZ
-document.getElementById("startBtn").onclick = () => {
+  setTimeout(() => {
+    questionIndex++;
+    movementCooldown = false;
+    showQuestion();
+  }, 1300);
+}
 
-  if (baselineX === null) {
-
-    feedbackDisplay.textContent =
-      "Start camera and calibrate first!";
-
-    return;
-
-  }
-
-  if (currentQuestion >= questions.length) {
-
-    feedbackDisplay.textContent =
-      "Tap RESTART QUIZ to play again.";
-
-    return;
-
-  }
-
-  quizStarted = true;
-  locked = false;
-  waitingForCenter = false;
-
-  showQuestion();
-
-};
-
-// RESTART QUIZ
-document.getElementById("restartBtn").onclick = () => {
-
+window.startQuiz = function() {
   score = 0;
-  currentQuestion = 0;
+  questionIndex = 0;
+  quizStarted = true;
+  answered = false;
+  movementCooldown = false;
+  centerPosition = null;
+  waitingForCenter = true;
 
-  quizStarted = false;
-  locked = false;
-  waitingForCenter = false;
-
-  scoreDisplay.textContent = "0 / 100";
-
-  document.getElementById("leftAnswer").style.display =
-    "inline-block";
-
-  document.getElementById("rightAnswer").style.display =
-    "inline-block";
+  scoreEl.textContent = "0 / 100";
+  resultEl.textContent = "Quiz in progress!";
 
   showQuestion();
-
-  feedbackDisplay.textContent =
-    "Calibrate and start the quiz!";
-
 };
 
-// MANUAL ANSWER BUTTONS
-document.getElementById("leftAnswer").onclick =
-() => checkAnswer("left");
+window.restartQuiz = function() {
+  quizStarted = false;
+  score = 0;
+  questionIndex = 0;
+  answered = false;
+  movementCooldown = false;
+  centerPosition = null;
+  waitingForCenter = true;
 
-document.getElementById("rightAnswer").onclick =
-() => checkAnswer("right");
+  questionNumberEl.textContent = "Question 1 of 10";
+  questionEl.textContent = "Press START PE QUIZ to begin!";
+  leftEl.textContent = "LEFT ANSWER";
+  rightEl.textContent = "RIGHT ANSWER";
+  feedbackEl.textContent = "Step left or right to choose your answer!";
+  scoreEl.textContent = "0 / 100";
+  resultEl.textContent = "Your score will appear here.";
+};
 
-showQuestion();
+function finishQuiz() {
+  quizStarted = false;
 
+  questionNumberEl.textContent = "QUIZ COMPLETED!";
+  questionEl.textContent = "Congratulations! You finished PE QUEST!";
+  leftEl.textContent = "WELL DONE!";
+  rightEl.textContent = "GREAT JOB!";
+  feedbackEl.textContent = "You completed all 10 questions!";
+  resultEl.textContent = "Your final score is " + score + " out of 100.";
+}
 </script>
 
 </body>
