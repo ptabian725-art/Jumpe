@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PE QUEST</title>
+<title>JUMPE</title>
 
 <style>
 * {
@@ -23,6 +23,7 @@ body {
 h1 {
   color: #45ef78;
   margin: 5px 0 15px;
+  font-size: 34px;
 }
 
 .panel {
@@ -33,7 +34,7 @@ h1 {
 }
 
 #question {
-  font-size: 20px;
+  font-size: 19px;
   font-weight: bold;
   min-height: 65px;
 }
@@ -98,6 +99,7 @@ button {
   color: #a7f3d0;
   font-size: 14px;
   margin-top: 10px;
+  line-height: 1.5;
 }
 
 #score {
@@ -108,25 +110,52 @@ button {
 
 #questionNumber {
   color: #cbd5e1;
+  margin-bottom: 10px;
+}
+
+#feedback {
+  min-height: 24px;
+}
+
+.smallText {
+  color: #cbd5e1;
+  font-size: 13px;
+  line-height: 1.5;
 }
 </style>
 </head>
 
 <body>
 
-<h1>🏃 PE QUEST</h1>
+<h1>🏃 JUMPE</h1>
+<p class="smallText">JUMP • MOVE • ANSWER!</p>
 
 <!-- QUESTIONS AND ANSWERS -->
 <div class="panel">
   <div id="questionNumber">Question 1 of 10</div>
-  <div id="question">Press START PE QUIZ to begin!</div>
 
-  <div class="answers">
-    <div class="answer" id="leftAnswer">LEFT ANSWER</div>
-    <div class="answer" id="rightAnswer">RIGHT ANSWER</div>
+  <div id="question">
+    Press START PE QUIZ to begin!
   </div>
 
-  <p id="feedback">Step left or right to choose your answer!</p>
+  <div class="answers">
+    <div class="answer" id="leftAnswer">
+      ⬅ LEFT ANSWER
+    </div>
+
+    <div class="answer" id="rightAnswer">
+      RIGHT ANSWER ➡
+    </div>
+  </div>
+
+  <p id="feedback">
+    Jump left or right to choose your answer!
+  </p>
+
+  <p class="smallText">
+    Jump to your left for the LEFT answer.
+    Jump to your right for the RIGHT answer.
+  </p>
 </div>
 
 <!-- CAMERA -->
@@ -138,25 +167,41 @@ button {
     <canvas id="canvas"></canvas>
   </div>
 
-  <div id="status">Camera not started yet.</div>
-  <button onclick="startCamera()">START CAMERA</button>
+  <div id="status">
+    Camera not started yet.
+  </div>
+
+  <button onclick="startCamera()">
+    START CAMERA
+  </button>
 </div>
 
-<!-- QUIZ BUTTONS: NOW BELOW THE CAMERA -->
+<!-- GAME CONTROLS -->
 <div class="panel">
   <h3>🎮 GAME CONTROLS</h3>
-  <button onclick="startQuiz()">START PE QUIZ</button>
-  <button id="restartButton" onclick="restartQuiz()">RESTART QUIZ</button>
+
+  <button onclick="startQuiz()">
+    START PE QUIZ
+  </button>
+
+  <button id="restartButton" onclick="restartQuiz()">
+    RESTART QUIZ
+  </button>
 </div>
 
 <!-- SCOREBOARD -->
 <div class="panel">
   <h3>🏆 SCOREBOARD</h3>
+
   <div id="score">0 / 100</div>
-  <p id="result">Your score will appear here.</p>
+
+  <p id="result">
+    Your score will appear here.
+  </p>
 </div>
 
 <script type="module">
+
 import {
   FilesetResolver,
   PoseLandmarker
@@ -175,18 +220,26 @@ const scoreEl = document.getElementById("score");
 const questionNumberEl = document.getElementById("questionNumber");
 const resultEl = document.getElementById("result");
 
-let poseLandmarker;
+let poseLandmarker = null;
 let cameraStarted = false;
 let quizStarted = false;
+
 let score = 0;
 let questionIndex = 0;
 let lastVideoTime = -1;
+let questionTimer = null;
 
-let centerPosition = null;
-let waitingForCenter = true;
+// JUMP DETECTION VARIABLES
+let hipBaselineY = null;
+let inJump = false;
+let jumpStartX = 0;
+let maximumLeftMovement = 0;
+let maximumRightMovement = 0;
+
 let answered = false;
 let movementCooldown = false;
 
+// PE QUESTIONS
 const questions = [
   {
     question: "What is the ability of the body to perform daily activities without getting tired easily?",
@@ -250,14 +303,16 @@ const questions = [
   }
 ];
 
+// LOAD BODY TRACKING MODEL
 async function loadPoseModel() {
+
   statusEl.textContent = "Loading body tracking model...";
 
   const vision = await FilesetResolver.forVisionTasks(
     "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
   );
 
-  poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+  const options = {
     baseOptions: {
       modelAssetPath:
         "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
@@ -265,44 +320,74 @@ async function loadPoseModel() {
     },
     runningMode: "VIDEO",
     numPoses: 1
-  });
+  };
+
+  try {
+    poseLandmarker = await PoseLandmarker.createFromOptions(
+      vision,
+      options
+    );
+  } catch (error) {
+    options.baseOptions.delegate = "CPU";
+
+    poseLandmarker = await PoseLandmarker.createFromOptions(
+      vision,
+      options
+    );
+  }
 
   statusEl.textContent = "Body tracking model ready!";
 }
 
+// START CAMERA
 window.startCamera = async function() {
+
   try {
+
+    if (cameraStarted) {
+      statusEl.textContent = "Camera is already running!";
+      return;
+    }
+
     if (!poseLandmarker) {
       await loadPoseModel();
     }
 
-    if (!cameraStarted) {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: "user",
-          width: { ideal: 640 },
-          height: { ideal: 480 }
-        },
-        audio: false
-      });
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: "user",
+        width: { ideal: 640 },
+        height: { ideal: 480 }
+      },
+      audio: false
+    });
 
-      video.srcObject = stream;
-      await video.play();
+    video.srcObject = stream;
 
-      cameraStarted = true;
+    await video.play();
 
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
+    cameraStarted = true;
 
-      statusEl.textContent = "Camera started! Stand where your full body is visible.";
-      detectPose();
-    }
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    statusEl.textContent =
+      "Camera started! Stand where your body is visible.";
+
+    detectPose();
+
   } catch (error) {
-    statusEl.textContent = "Camera error: " + error.message;
+
+    statusEl.textContent =
+      "Camera error: " + error.message;
+
   }
+
 };
 
+// DRAW GREEN BODY SKELETON
 function drawPose(landmarks) {
+
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   const connections = PoseLandmarker.POSE_CONNECTIONS;
@@ -312,26 +397,42 @@ function drawPose(landmarks) {
   ctx.fillStyle = "#00ff55";
 
   for (const connection of connections) {
+
     const start = connection.start ?? connection[0];
     const end = connection.end ?? connection[1];
 
     const a = landmarks[start];
     const b = landmarks[end];
 
-    if (!a || !b || a.visibility < 0.4 || b.visibility < 0.4) {
+    if (!a || !b) continue;
+
+    if ((a.visibility ?? 1) < 0.4 ||
+        (b.visibility ?? 1) < 0.4) {
       continue;
     }
 
     ctx.beginPath();
-    ctx.moveTo(a.x * canvas.width, a.y * canvas.height);
-    ctx.lineTo(b.x * canvas.width, b.y * canvas.height);
+
+    ctx.moveTo(
+      a.x * canvas.width,
+      a.y * canvas.height
+    );
+
+    ctx.lineTo(
+      b.x * canvas.width,
+      b.y * canvas.height
+    );
+
     ctx.stroke();
+
   }
 
   for (const point of landmarks) {
-    if (point.visibility < 0.4) continue;
+
+    if ((point.visibility ?? 1) < 0.4) continue;
 
     ctx.beginPath();
+
     ctx.arc(
       point.x * canvas.width,
       point.y * canvas.height,
@@ -339,14 +440,20 @@ function drawPose(landmarks) {
       0,
       Math.PI * 2
     );
+
     ctx.fill();
+
   }
+
 }
 
+// CAMERA DETECTION LOOP
 function detectPose() {
+
   if (!cameraStarted) return;
 
   if (video.currentTime !== lastVideoTime) {
+
     lastVideoTime = video.currentTime;
 
     const results = poseLandmarker.detectForVideo(
@@ -355,20 +462,26 @@ function detectPose() {
     );
 
     if (results.landmarks && results.landmarks.length > 0) {
+
       const landmarks = results.landmarks[0];
 
       drawPose(landmarks);
-      detectSideStep(landmarks);
+      detectDirectionalJump(landmarks);
+
     } else {
+
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+
     }
+
   }
 
   requestAnimationFrame(detectPose);
+
 }
 
-function detectSideStep(landmarks) {
-  if (!quizStarted || answered || movementCooldown) return;
+// DETECT JUMPING LEFT OR RIGHT
+function detectDirectionalJump(landmarks) {
 
   const leftHip = landmarks[23];
   const rightHip = landmarks[24];
@@ -376,123 +489,287 @@ function detectSideStep(landmarks) {
   if (!leftHip || !rightHip) return;
 
   if (
-    leftHip.visibility < 0.5 ||
-    rightHip.visibility < 0.5
+    (leftHip.visibility ?? 1) < 0.5 ||
+    (rightHip.visibility ?? 1) < 0.5
   ) return;
 
-  // Mirrored screen position of the middle of the hips
-  const hipPosition = 1 - ((leftHip.x + rightHip.x) / 2);
+  const hipY = (leftHip.y + rightHip.y) / 2;
 
-  if (centerPosition === null) {
-    centerPosition = hipPosition;
+  // Mirror X so directions match the player's screen view
+  const hipX = 1 - ((leftHip.x + rightHip.x) / 2);
+
+  // Calibrate standing position
+  if (hipBaselineY === null) {
+
+    hipBaselineY = hipY;
+
+    statusEl.textContent =
+      "Ready! Jump left or right to answer.";
+
     return;
+
   }
 
-  const movement = hipPosition - centerPosition;
+  // Detect upward movement of the hips
+  if (!inJump && hipY < hipBaselineY - 0.035) {
 
-  if (waitingForCenter) {
-    if (Math.abs(movement) < 0.045) {
-      waitingForCenter = false;
-      statusEl.textContent = "Ready! Step left or right to answer.";
+    inJump = true;
+
+    jumpStartX = hipX;
+
+    maximumLeftMovement = 0;
+    maximumRightMovement = 0;
+
+    statusEl.textContent = "Jump detected! Keep moving!";
+
+    return;
+
+  }
+
+  // Track sideways movement while in the air
+  if (inJump) {
+
+    const horizontalMovement = hipX - jumpStartX;
+
+    if (horizontalMovement < 0) {
+
+      maximumLeftMovement = Math.max(
+        maximumLeftMovement,
+        Math.abs(horizontalMovement)
+      );
+
+    } else {
+
+      maximumRightMovement = Math.max(
+        maximumRightMovement,
+        horizontalMovement
+      );
+
     }
+
+    // Detect landing
+    if (hipY > hipBaselineY - 0.015) {
+
+      inJump = false;
+
+      // Choose the direction with the stronger movement
+      if (
+        maximumLeftMovement > maximumRightMovement &&
+        maximumLeftMovement > 0.035
+      ) {
+
+        if (quizStarted && !answered && !movementCooldown) {
+          statusEl.textContent = "You jumped LEFT!";
+          chooseAnswer("left");
+        }
+
+      } else if (
+        maximumRightMovement > maximumLeftMovement &&
+        maximumRightMovement > 0.035
+      ) {
+
+        if (quizStarted && !answered && !movementCooldown) {
+          statusEl.textContent = "You jumped RIGHT!";
+          chooseAnswer("right");
+        }
+
+      } else {
+
+        if (quizStarted && !answered) {
+          statusEl.textContent =
+            "Jump detected! Move clearly LEFT or RIGHT next time.";
+        }
+
+      }
+
+    }
+
     return;
+
   }
 
-  if (movement < -0.12) {
-    chooseAnswer("left");
-  } else if (movement > 0.12) {
-    chooseAnswer("right");
-  }
+  // Update standing baseline slowly while grounded
+  hipBaselineY =
+    (hipBaselineY * 0.98) + (hipY * 0.02);
+
 }
 
+// DISPLAY QUESTION
 function showQuestion() {
+
   if (questionIndex >= questions.length) {
+
     finishQuiz();
     return;
+
   }
 
   const q = questions[questionIndex];
 
   questionNumberEl.textContent =
-    `Question ${questionIndex + 1} of ${questions.length}`;
+    "Question " + (questionIndex + 1) + " of 10";
 
   questionEl.textContent = q.question;
+
   leftEl.textContent = "⬅ " + q.left;
   rightEl.textContent = q.right;
 
-  feedbackEl.textContent = "Step left or right to choose!";
+  leftEl.style.background = "#334155";
+  rightEl.style.background = "#334155";
+
+  feedbackEl.textContent =
+    "Jump left or right to select your answer!";
+
   answered = false;
-  waitingForCenter = true;
-  centerPosition = null;
+
 }
 
+// CHECK ANSWER
 function chooseAnswer(direction) {
-  if (!quizStarted || answered) return;
+
+  if (!quizStarted || answered || movementCooldown) return;
 
   answered = true;
   movementCooldown = true;
 
   const q = questions[questionIndex];
 
-  if (direction === q.correct) {
-    score += 10;
-    feedbackEl.textContent = "✅ CORRECT! +10 POINTS";
+  if (direction === "left") {
+    leftEl.style.background = "#2563eb";
   } else {
-    feedbackEl.textContent = "❌ INCORRECT! Try the next question.";
+    rightEl.style.background = "#2563eb";
+  }
+
+  if (direction === q.correct) {
+
+    score += 10;
+
+    feedbackEl.textContent =
+      "✅ CORRECT! +10 POINTS";
+
+  } else {
+
+    feedbackEl.textContent =
+      "❌ INCORRECT! Try the next question.";
+
   }
 
   scoreEl.textContent = score + " / 100";
 
-  setTimeout(() => {
+  questionTimer = setTimeout(() => {
+
     questionIndex++;
+
     movementCooldown = false;
+
     showQuestion();
+
   }, 1300);
+
 }
 
+// START QUIZ
 window.startQuiz = function() {
+
+  if (!cameraStarted) {
+
+    statusEl.textContent =
+      "Please start the camera first!";
+
+    feedbackEl.textContent =
+      "Tap START CAMERA before starting the quiz.";
+
+    return;
+
+  }
+
+  clearTimeout(questionTimer);
+
   score = 0;
   questionIndex = 0;
+
   quizStarted = true;
   answered = false;
   movementCooldown = false;
-  centerPosition = null;
-  waitingForCenter = true;
+
+  hipBaselineY = null;
+  inJump = false;
 
   scoreEl.textContent = "0 / 100";
   resultEl.textContent = "Quiz in progress!";
 
+  statusEl.textContent =
+    "Stand straight to calibrate your position.";
+
   showQuestion();
+
 };
 
+// RESTART QUIZ
 window.restartQuiz = function() {
+
+  clearTimeout(questionTimer);
+
   quizStarted = false;
+
   score = 0;
   questionIndex = 0;
+
   answered = false;
   movementCooldown = false;
-  centerPosition = null;
-  waitingForCenter = true;
+
+  hipBaselineY = null;
+  inJump = false;
 
   questionNumberEl.textContent = "Question 1 of 10";
-  questionEl.textContent = "Press START PE QUIZ to begin!";
-  leftEl.textContent = "LEFT ANSWER";
-  rightEl.textContent = "RIGHT ANSWER";
-  feedbackEl.textContent = "Step left or right to choose your answer!";
+
+  questionEl.textContent =
+    "Press START PE QUIZ to begin!";
+
+  leftEl.textContent = "⬅ LEFT ANSWER";
+  rightEl.textContent = "RIGHT ANSWER ➡";
+
+  leftEl.style.background = "#334155";
+  rightEl.style.background = "#334155";
+
+  feedbackEl.textContent =
+    "Jump left or right to choose your answer!";
+
   scoreEl.textContent = "0 / 100";
-  resultEl.textContent = "Your score will appear here.";
+
+  resultEl.textContent =
+    "Your score will appear here.";
+
+  statusEl.textContent = cameraStarted
+    ? "Camera ready! Start the quiz when you're ready."
+    : "Camera not started yet.";
+
 };
 
+// FINISH QUIZ
 function finishQuiz() {
+
   quizStarted = false;
 
   questionNumberEl.textContent = "QUIZ COMPLETED!";
-  questionEl.textContent = "Congratulations! You finished PE QUEST!";
+
+  questionEl.textContent =
+    "Congratulations! You finished JUMPE!";
+
   leftEl.textContent = "WELL DONE!";
   rightEl.textContent = "GREAT JOB!";
-  feedbackEl.textContent = "You completed all 10 questions!";
-  resultEl.textContent = "Your final score is " + score + " out of 100.";
+
+  feedbackEl.textContent =
+    "You completed all 10 questions!";
+
+  resultEl.textContent =
+    "Your final score is " + score + " out of 100.";
+
+  statusEl.textContent =
+    "Game completed!";
+
 }
+
 </script>
 
 </body>
