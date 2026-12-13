@@ -1,544 +1,63 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PE QUEST - Sports Challenge</title>
-
-<style>
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  padding: 16px;
-  background: #071b2c;
-  color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
-}
-
-h1 {
-  color: #32e0a1;
-  font-size: 32px;
-  margin-bottom: 5px;
-}
-
-.subtitle { color: #b9d6e5; }
-
-.camera-box {
-  position: relative;
-  width: 100%;
-  max-width: 450px;
-  margin: 15px auto;
-  aspect-ratio: 3 / 4;
-  background: #102f45;
-  border: 3px solid #32e0a1;
-  border-radius: 16px;
-  overflow: hidden;
-}
-
-video, canvas {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  inset: 0;
-  object-fit: cover;
-  transform: scaleX(-1);
-}
-
-.status {
-  color: #32e0a1;
-  font-weight: bold;
-}
-
-.score {
-  font-size: 23px;
-  color: #ffd166;
-  font-weight: bold;
-}
-
-.question-box {
-  background: #123650;
-  border: 2px solid #32e0a1;
-  border-radius: 15px;
-  padding: 18px 12px;
-  margin: 15px auto;
-  max-width: 500px;
-}
-
-.question {
-  font-size: 21px;
-  font-weight: bold;
-  margin: 10px 0;
-}
-
-.answers {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  max-width: 500px;
-  margin: auto;
-}
-
-.answer {
-  background: #164b72;
-  border: 2px solid #32e0a1;
-  border-radius: 12px;
-  padding: 18px 5px;
-  min-height: 95px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  font-weight: bold;
-  font-size: 17px;
-}
-
-.answer span {
-  font-size: 13px;
-  color: #b9d6e5;
-  margin-bottom: 8px;
-}
-
-.feedback {
-  font-size: 20px;
-  font-weight: bold;
-  min-height: 30px;
-  margin: 15px;
-}
-
-button {
-  width: 100%;
-  max-width: 500px;
-  padding: 15px;
-  margin: 7px auto;
-  border: none;
-  border-radius: 12px;
-  background: #32e0a1;
-  color: #071b2c;
-  font-size: 16px;
-  font-weight: bold;
-}
-
-.stop {
-  background: #ff6464;
-  color: white;
-}
-
-.hidden { display: none; }
-
-.instructions {
-  color: #b9d6e5;
-  font-size: 14px;
-  line-height: 1.5;
-}
-</style>
-</head>
-
-<body>
-
-<h1>🏆 PE QUEST</h1>
-<p class="subtitle">Move Your Body. Answer the Challenge!</p>
-
-<div class="score">
-  SCORE: <span id="score">0</span>
-</div>
-
-<p id="progress">QUESTION 0 / 5</p>
-
-<div class="camera-box">
-  <video id="camera" autoplay playsinline muted></video>
-  <canvas id="output"></canvas>
-</div>
-
-<p id="status" class="status">Camera not started.</p>
-
-<div class="question-box">
-  <p class="question" id="question">
-    Ready for your sports challenge?
-  </p>
-
-  <div class="answers">
-    <div class="answer" id="leftAnswer">
-      <span>⬅️ JUMP LEFT</span>
-      WAITING
-    </div>
-
-    <div class="answer" id="rightAnswer">
-      <span>JUMP RIGHT ➡️</span>
-      WAITING
-    </div>
-  </div>
-</div>
-
-<p class="feedback" id="feedback">
-  Start your camera to play!
-</p>
-
-<p class="instructions">
-  1. Start your camera.<br>
-  2. Stand in front of your phone.<br>
-  3. Calibrate your standing position.<br>
-  4. Start the quiz and jump toward your answer!
-</p>
-
-<button onclick="startCamera()">START CAMERA</button>
-
-<button onclick="calibratePosition()">
-  CALIBRATE STANDING POSITION
-</button>
-
-<button onclick="startQuiz()">
-  START SPORTS QUIZ
-</button>
-
-<button class="stop" onclick="stopCamera()">
-  STOP CAMERA
-</button>
-
-<script type="module">
-
-import {
-  PoseLandmarker,
-  FilesetResolver,
-  DrawingUtils
-} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
-
-const video = document.getElementById("camera");
-const canvas = document.getElementById("output");
-const ctx = canvas.getContext("2d");
-
-const statusText = document.getElementById("status");
-const movementText = document.getElementById("feedback");
-const questionText = document.getElementById("question");
-const scoreText = document.getElementById("score");
-const progressText = document.getElementById("progress");
-const leftAnswer = document.getElementById("leftAnswer");
-const rightAnswer = document.getElementById("rightAnswer");
-
 const questions = [
   {
-    question: "What sport uses a shuttlecock?",
-    left: "BADMINTON",
-    right: "TENNIS",
+    question: "What is the ability of the body to perform daily activities without getting tired easily?",
+    left: "PHYSICAL FITNESS",
+    right: "FLEXIBILITY",
     correct: "left"
   },
   {
-    question: "Which sport uses a basketball?",
-    left: "VOLLEYBALL",
-    right: "BASKETBALL",
+    question: "What is the best activity to prepare your body before exercise?",
+    left: "SLEEPING",
+    right: "WARM-UP",
     correct: "right"
   },
   {
-    question: "Which sport uses a racket and a net?",
-    left: "TENNIS",
-    right: "BOXING",
+    question: "Which component of fitness measures the ability of muscles to exert force?",
+    left: "SPEED",
+    right: "MUSCULAR STRENGTH",
+    correct: "right"
+  },
+  {
+    question: "What sport uses a shuttlecock?",
+    left: "BADMINTON",
+    right: "BASKETBALL",
     correct: "left"
   },
   {
-    question: "How many players are on court for one volleyball team?",
+    question: "How many players are on the court for one volleyball team?",
     left: "5 PLAYERS",
     right: "6 PLAYERS",
     correct: "right"
   },
   {
-    question: "Which sport uses a goal and a soccer ball?",
-    left: "SOCCER",
-    right: "BADMINTON",
+    question: "Which activity helps improve cardiovascular endurance?",
+    left: "JOGGING",
+    right: "SITTING",
     correct: "left"
+  },
+  {
+    question: "What is the ability to move a joint through its full range of motion?",
+    left: "BALANCE",
+    right: "FLEXIBILITY",
+    correct: "right"
+  },
+  {
+    question: "Which activity is an example of locomotor movement?",
+    left: "BENDING",
+    right: "RUNNING",
+    correct: "right"
+  },
+  {
+    question: "What should you do after an intense workout?",
+    left: "COOL DOWN",
+    right: "IMMEDIATELY LIE DOWN",
+    correct: "left"
+  },
+  {
+    question: "Which sport uses a racket and a net?",
+    left: "BOXING",
+    right: "TENNIS",
+    correct: "right"
   }
 ];
-
-let stream = null;
-let poseLandmarker = null;
-let drawingUtils = null;
-let animationId = null;
-let lastVideoTime = -1;
-
-let baselineX = null;
-let baselineY = null;
-let currentHipX = null;
-let currentHipY = null;
-
-let score = 0;
-let questionIndex = 0;
-let quizActive = false;
-let locked = false;
-let lastJumpTime = 0;
-
-async function startCamera() {
-  try {
-    statusText.textContent = "Loading AI body tracking...";
-
-    if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error("Please open the published HTTPS website.");
-    }
-
-    if (!poseLandmarker) {
-      const vision = await FilesetResolver.forVisionTasks(
-        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
-      );
-
-      poseLandmarker = await PoseLandmarker.createFromOptions(
-        vision,
-        {
-          baseOptions: {
-            modelAssetPath:
-              "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
-            delegate: "CPU"
-          },
-          runningMode: "VIDEO",
-          numPoses: 1
-        }
-      );
-    }
-
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: "user",
-        width: { ideal: 640 },
-        height: { ideal: 480 }
-      },
-      audio: false
-    });
-
-    video.srcObject = stream;
-
-    await new Promise(resolve => {
-      video.onloadedmetadata = resolve;
-    });
-
-    await video.play();
-
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-
-    drawingUtils = new DrawingUtils(ctx);
-
-    statusText.textContent = "Camera working! Detecting body...";
-
-    if (!animationId) {
-      detectBody();
-    }
-
-  } catch (error) {
-    statusText.textContent = "Error: " + error.message;
-  }
-}
-
-function calibratePosition() {
-  if (currentHipX === null || currentHipY === null) {
-    movementText.textContent = "Start the camera and stand in view!";
-    return;
-  }
-
-  baselineX = currentHipX;
-  baselineY = currentHipY;
-
-  movementText.textContent = "POSITION SAVED! ✓";
-  statusText.textContent = "Standing position calibrated!";
-}
-
-function showQuestion() {
-  const q = questions[questionIndex];
-
-  questionText.textContent = q.question;
-  leftAnswer.innerHTML =
-    "<span>⬅️ JUMP LEFT</span>" + q.left;
-  rightAnswer.innerHTML =
-    "<span>JUMP RIGHT ➡️</span>" + q.right;
-
-  progressText.textContent =
-    "QUESTION " + (questionIndex + 1) + " / " + questions.length;
-}
-
-function startQuiz() {
-  if (!stream || !video.srcObject) {
-    movementText.textContent = "START YOUR CAMERA FIRST!";
-    return;
-  }
-
-  if (baselineX === null) {
-    movementText.textContent = "CALIBRATE YOUR POSITION FIRST!";
-    return;
-  }
-
-  score = 0;
-  questionIndex = 0;
-  quizActive = true;
-  locked = false;
-
-  scoreText.textContent = score;
-  showQuestion();
-
-  movementText.textContent = "JUMP TOWARD YOUR ANSWER!";
-  statusText.textContent = "SPORTS QUIZ STARTED!";
-}
-
-function checkAnswer(direction) {
-  if (!quizActive || locked) return;
-
-  locked = true;
-  lastJumpTime = Date.now();
-
-  const q = questions[questionIndex];
-
-  if (direction === q.correct) {
-    score += 10;
-    scoreText.textContent = score;
-    movementText.textContent = "CORRECT! +10 POINTS! 🎉";
-  } else {
-    movementText.textContent = "WRONG ANSWER! TRY THE NEXT ONE.";
-  }
-
-  setTimeout(() => {
-    questionIndex++;
-
-    if (questionIndex >= questions.length) {
-      finishQuiz();
-      return;
-    }
-
-    showQuestion();
-    movementText.textContent = "GET READY FOR THE NEXT QUESTION!";
-    locked = false;
-
-  }, 1800);
-}
-
-function finishQuiz() {
-  quizActive = false;
-  locked = false;
-
-  questionText.textContent = "CHALLENGE COMPLETED!";
-  leftAnswer.innerHTML = "<span>YOUR SCORE</span>" + score;
-  rightAnswer.innerHTML = "<span>MAXIMUM SCORE</span>50";
-
-  progressText.textContent = "ALL 5 QUESTIONS COMPLETED";
-
-  movementText.textContent =
-    score >= 40 ? "EXCELLENT PERFORMANCE! 🏆" :
-    score >= 20 ? "GOOD JOB! KEEP PRACTICING!" :
-    "NICE TRY! PRACTICE MAKES PROGRESS!";
-}
-
-function detectBody() {
-  if (!poseLandmarker || video.readyState < 2) {
-    animationId = requestAnimationFrame(detectBody);
-    return;
-  }
-
-  if (video.currentTime !== lastVideoTime) {
-    lastVideoTime = video.currentTime;
-
-    const results = poseLandmarker.detectForVideo(
-      video,
-      performance.now()
-    );
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    if (results.landmarks && results.landmarks.length > 0) {
-      const landmarks = results.landmarks[0];
-
-      drawingUtils.drawConnectors(
-        landmarks,
-        PoseLandmarker.POSE_CONNECTIONS,
-        { color: "#32e0a1", lineWidth: 4 }
-      );
-
-      drawingUtils.drawLandmarks(
-        landmarks,
-        { color: "#ffffff", radius: 4 }
-      );
-
-      const leftHip = landmarks[23];
-      const rightHip = landmarks[24];
-
-      if (
-        leftHip.visibility > 0.5 &&
-        rightHip.visibility > 0.5
-      ) {
-        currentHipX = 1 - (
-          (leftHip.x + rightHip.x) / 2
-        );
-
-        currentHipY = (
-          leftHip.y + rightHip.y
-        ) / 2;
-
-        statusText.textContent = "BODY DETECTED! ✓";
-
-        if (quizActive) {
-          checkJump();
-        }
-      }
-    } else {
-      statusText.textContent = "NO BODY DETECTED.";
-    }
-  }
-
-  animationId = requestAnimationFrame(detectBody);
-}
-
-function checkJump() {
-  if (
-    baselineX === null ||
-    baselineY === null ||
-    locked
-  ) return;
-
-  const horizontalMove = currentHipX - baselineX;
-  const upwardMove = baselineY - currentHipY;
-
-  const isJumping = upwardMove > 0.055;
-  const movedSideways = Math.abs(horizontalMove) > 0.10;
-
-  if (
-    isJumping &&
-    movedSideways &&
-    Date.now() - lastJumpTime > 1500
-  ) {
-    if (horizontalMove < 0) {
-      checkAnswer("left");
-    } else {
-      checkAnswer("right");
-    }
-  }
-}
-
-function stopCamera() {
-  quizActive = false;
-  locked = false;
-
-  if (animationId) {
-    cancelAnimationFrame(animationId);
-    animationId = null;
-  }
-
-  if (stream) {
-    stream.getTracks().forEach(track => track.stop());
-    stream = null;
-  }
-
-  video.srcObject = null;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  baselineX = null;
-  baselineY = null;
-  currentHipX = null;
-  currentHipY = null;
-
-  statusText.textContent = "Camera stopped.";
-  movementText.textContent = "WAITING FOR PLAYER";
-}
-
-window.startCamera = startCamera;
-window.stopCamera = stopCamera;
-window.calibratePosition = calibratePosition;
-window.startQuiz = startQuiz;
-
-</script>
-
-</body>
-</html>
